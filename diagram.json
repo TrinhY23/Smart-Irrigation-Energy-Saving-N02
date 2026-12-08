@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "author": "CE339 N02 - SV4",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot1",
+      "top": -116.5,
+      "left": -173.8,
+      "attrs": { "label": "Soil Moisture" }
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": -114.9,
+      "left": 186.6,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay1",
+      "top": 125,
+      "left": -220.8,
+      "attrs": { "label": "Pump" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": 150,
+      "left": 195.8,
+      "attrs": { "color": "blue", "label": "Pump LED" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 234.35,
+      "left": 192,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 35.4,
+      "left": 182.4,
+      "attrs": { "color": "green", "label": "Manual Pump" }
+    }
+  ],
+  "connections": [
+    ["esp:TX0", "$serialMonitor:RX", "", []],
+    ["esp:RX0", "$serialMonitor:TX", "", []],
+    ["pot1:VCC", "esp:3V3", "red", ["v20", "h115"]],
+    ["pot1:GND", "esp:GND.1", "black", ["v10", "h115"]],
+    ["pot1:SIG", "esp:D34", "green", ["v135", "h110"]],
+    ["dht1:VCC", "esp:3V3", "red", ["v20", "h-65"]],
+    ["dht1:GND", "esp:GND.1", "black", ["v30", "h-65"]],
+    ["dht1:SDA", "esp:D4", "gold", ["v145", "h-65"]],
+    ["relay1:VCC", "esp:VIN", "red", ["h30", "v45"]],
+    ["relay1:GND", "esp:GND.2", "black", ["h20", "v35"]],
+    ["relay1:IN", "esp:D26", "purple", ["h40", "v-50"]],
+    ["led1:A", "esp:D27", "blue", ["v0", "h-175"]],
+    ["led1:C", "r1:1", "black", ["v25", "h-10"]],
+    ["r1:2", "esp:GND.2", "black", ["v0", "h-80"]],
+    ["btn1:1.l", "esp:D18", "orange", ["h-45", "v5"]],
+    ["btn1:2.l", "esp:GND.3", "black", ["h-35", "v35"]],
+    ["esp:GND.1", "btn1:2.l", "black", ["h0"]]
+  ],
+  "dependencies": {}
+}
