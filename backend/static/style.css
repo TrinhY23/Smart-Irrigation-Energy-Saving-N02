@@ -1,0 +1,86 @@
+/* Smart Irrigation - CE339 N02 | Dashboard */
+:root {
+  color-scheme: light;
+  --bg: #f1f5f3;
+  --surface: #fff;
+  --text: #18332b;
+  --muted: #52665e;
+  --border: #dbe5df;
+  --green: #166534;
+  --red: #b91c1c;
+  --blue: #075985;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 "Segoe UI", Arial, sans-serif;
+}
+.header {
+  padding: 32px 24px;
+  background: linear-gradient(120deg, #124b38, #176b48);
+  color: #fff;
+  text-align: center;
+}
+.header h1 { margin: 0 0 6px; font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.2; }
+.header p { margin: 6px 0; }
+.header p:nth-of-type(2), .header p:nth-of-type(3) {
+  display: inline-block;
+  margin: 12px 4px 0;
+  padding: 5px 12px;
+  border: 1px solid #ffffff55;
+  border-radius: 20px;
+  background: #ffffff12;
+  font-size: .88rem;
+}
+.dashboard { width: min(1080px, 100%); margin: 0 auto; padding: 28px 20px; flex: 1; }
+h2 { margin: 0 0 18px; font-size: 1.3rem; }
+.sensor-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.sensor-card {
+  --accent: #166534;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--accent);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 4px 14px #18332b09;
+}
+.sensor-card:nth-child(2) { --accent: #b45309; }
+.sensor-card:nth-child(3) { --accent: #0369a1; }
+.sensor-card:nth-child(4) { --accent: #6d28d9; }
+.sensor-card h3 { margin: 0 0 12px; font-size: .95rem; font-weight: 600; color: var(--muted); }
+.sensor-value { margin: 0; color: var(--accent); font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dashboard > section:first-child > p { color: var(--muted); font-size: .9rem; margin: 14px 0 24px; }
+.control-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; box-shadow: 0 4px 14px #18332b09; }
+.control-panel > p { margin: 10px 0; }
+#pump-state, #mode { display: inline-block; padding: 2px 10px; border-radius: 6px; background: #e8efeb; color: var(--text); }
+.control-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
+.btn { border: 1px solid transparent; border-radius: 8px; padding: 12px 16px; min-height: 48px; font: inherit; font-weight: 600; color: #fff; cursor: pointer; transition: filter .15s, box-shadow .15s; }
+.btn-on { background: var(--green); }
+.btn-off { background: var(--red); }
+.btn-auto { background: var(--blue); }
+.btn:not(:disabled):hover { filter: brightness(1.12); }
+.btn:focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+#command-message { padding: 12px; background: #f1f5f3; border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere; }
+.control-panel > p:last-child { color: var(--muted); font-size: .85rem; }
+/* Optional state classes for script.js. */
+.status-online, .status-on, .status-success { color: #166534 !important; background: #dcfce7 !important; }
+.status-offline, .status-off, .status-error { color: #991b1b !important; background: #fee2e2 !important; }
+.status-online, .status-offline { padding: 2px 6px; border-radius: 5px; }
+noscript { display: block; margin-top: 16px; color: var(--red); }
+footer { text-align: center; padding: 16px; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--border); }
+footer p { margin: 0; }
+@media (max-width: 800px) { .sensor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) {
+  .dashboard { padding: 20px 12px; }
+  .sensor-grid { gap: 10px; }
+  .sensor-card { padding: 14px; }
+  .control-panel { padding: 16px; }
+  .control-buttons { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }

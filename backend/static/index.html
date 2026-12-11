@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Irrigation - N02</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/script.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <h1>Smart Irrigation - N02</h1>
+    <p>Smart Irrigation &amp; Energy Saving System | CE339</p>
+    <p>MQTT: <span id="mqtt-status" role="status">Chưa xác định</span></p>
+    <p>Thiết bị: <span id="device-status">Chưa xác định</span></p>
+  </header>
+  <main class="dashboard">
+    <section aria-labelledby="sensor-heading">
+      <h2 id="sensor-heading">Thông số giám sát</h2>
+      <div class="sensor-grid">
+        <article class="sensor-card"><h3>Độ ẩm đất</h3><p class="sensor-value"><span id="soil">--</span> %</p></article>
+        <article class="sensor-card"><h3>Nhiệt độ</h3><p class="sensor-value"><span id="temp">--</span> °C</p></article>
+        <article class="sensor-card"><h3>Độ ẩm không khí</h3><p class="sensor-value"><span id="hum">--</span> %</p></article>
+        <article class="sensor-card"><h3>Số lần tưới</h3><p class="sensor-value" id="count">--</p></article>
+      </div>
+      <p>Cập nhật lần cuối: <time id="last-updated">Chưa có dữ liệu</time></p>
+    </section>
+    <section class="control-panel" aria-labelledby="control-heading">
+      <h2 id="control-heading">Điều khiển máy bơm</h2>
+      <p>Trạng thái bơm: <strong id="pump-state">Chưa xác định</strong></p>
+      <p>Chế độ: <strong id="mode">Chưa xác định</strong></p>
+      <div class="control-buttons">
+        <button type="button" id="pump-on" class="btn btn-on" disabled>Bật bơm</button>
+        <button type="button" id="pump-off" class="btn btn-off" disabled>Tắt bơm</button>
+        <button type="button" id="auto-mode" class="btn btn-auto" disabled>Chuyển sang AUTO</button>
+      </div>
+      <p id="command-message" role="status" aria-live="polite">Chưa kết nối chức năng điều khiển.</p>
+      <p>Trạng thái bơm được cập nhật từ dữ liệu thiết bị, không phải từ thao tác nhấn nút.</p>
+    </section>
+    <noscript>Vui lòng bật JavaScript để sử dụng Dashboard.</noscript>
+  </main>
+  <footer><p>CE339 | Nhóm N02 | Backend &amp; Dashboard</p></footer>
+</body>
+</html>
