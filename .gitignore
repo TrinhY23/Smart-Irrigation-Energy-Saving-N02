@@ -1,4 +1,4 @@
-# Python environment
+# Python virtual environment
 .venv/
 venv/
 
@@ -7,8 +7,15 @@ __pycache__/
 *.pyc
 *.pyo
 
-# Generated CSV data
-backend/data/*.csv
+# Runtime data
+backend/data/
 
 # Environment variables
 .env
+
+# IDE
+.vscode/
+
+# Operating system
+.DS_Store
+Thumbs.db
