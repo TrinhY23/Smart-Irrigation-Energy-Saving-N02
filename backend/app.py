@@ -58,6 +58,8 @@ state_lock = threading.RLock()
 data_logger: Optional[DataLogger] = None
 latest_data: Optional[dict] = None
 latest_status: Optional[dict] = None
+latest_ack: Optional[dict] = None
+latest_ack_ms: Optional[int] = None
 history: deque[dict] = deque(maxlen=HISTORY_LIMIT)
 
 
@@ -142,7 +144,9 @@ def handle_data_message(raw_payload: bytes) -> None:
         data_logger.append(record)
 
         with state_lock:
-            latest_data = record
+            # CSV/history giữ mọi mẫu, kể cả dữ liệu gửi bù.
+            if latest_data is None or record["ts_device_ms"] >= latest_data["ts_device_ms"]:
+                latest_data = record
             history.append(record)
 
         logger.info(
@@ -159,7 +163,7 @@ def handle_data_message(raw_payload: bytes) -> None:
 
 
 def handle_status_message(raw_payload: bytes) -> None:
-    global latest_status
+    global latest_status, latest_ack, latest_ack_ms
 
     try:
         payload = json.loads(raw_payload.decode("utf-8"))
@@ -176,27 +180,55 @@ def handle_status_message(raw_payload: bytes) -> None:
                 timespec="milliseconds"
             ),
         }
+        if state_value == "ack":
+            if "pump" in payload and require_integer(payload, "pump") not in (0, 1):
+                raise ValueError("ACK pump chỉ nhận 0 hoặc 1.")
+            if "mode" in payload and payload["mode"] not in ("AUTO", "MANUAL"):
+                raise ValueError("ACK mode không hợp lệ.")
         with state_lock:
-            latest_status = status_record
+            if state_value == "ack":
+                latest_ack = status_record
+                # Firmware M8 không gửi timestamp thực thi trong ACK.
+                # Dùng thời điểm nhận làm mốc gần đúng, không phải RTT.
+                latest_ack_ms = int(datetime.fromisoformat(
+                    status_record["received_at_utc"]
+                ).timestamp() * 1000)
+            else:
+                latest_status = status_record
+                if state_value == "offline":
+                    latest_ack = None
+                    latest_ack_ms = None
 
         logger.info("STATUS | %s", status_record)
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as error:
         logger.warning("Bỏ qua status payload không hợp lệ: %s", error)
 
 
+def handle_connection_change(connected: bool, error: Optional[str]) -> None:
+    global latest_status, latest_ack, latest_ack_ms
+    if not connected:
+        with state_lock:
+            latest_status = None
+            latest_ack = None
+            latest_ack_ms = None
+
+
 mqtt_client = MQTTClient(
     on_data_message=handle_data_message,
     on_status_message=handle_status_message,
+    on_connection_change=handle_connection_change,
 )
 
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
-    global data_logger, latest_data, latest_status
+    global data_logger, latest_data, latest_status, latest_ack, latest_ack_ms
     data_logger = DataLogger(CSV_FILE)
     with state_lock:
         latest_data = None
         latest_status = None
+        latest_ack = None
+        latest_ack_ms = None
         history.clear()
     try:
         mqtt_client.start()
@@ -211,7 +243,7 @@ app = FastAPI(
         "Backend nhận telemetry qua MQTT, lưu CSV, cung cấp dữ liệu cho Dashboard "
         "và gửi lệnh điều khiển bơm."
     ),
-    version="2.0.0",
+    version="2.1.0",
     lifespan=lifespan,
 )
 
@@ -219,7 +251,7 @@ app = FastAPI(
 class CommandRequest(BaseModel):
     """Lệnh theo mục 3.2 của docs/CONTRACT.md."""
 
-    pump: Optional[int] = Field(default=None, ge=0, le=1)
+    pump: Optional[int] = Field(default=None, ge=0, le=1, strict=True)
     mode: Optional[Literal["AUTO", "MANUAL"]] = None
 
     class Config:
@@ -250,10 +282,27 @@ def health() -> dict:
 @app.get("/api/latest", tags=["Monitoring"])
 def get_latest() -> dict:
     with state_lock:
+        connected = mqtt_client.is_connected
+        online = connected and latest_status is not None and latest_status.get("state") == "online"
+        data = dict(latest_data) if latest_data is not None else None
+        # Giữ schema data tương thích với Dashboard cũ. ACK chỉ thay
+        # pump/mode, không thay timestamp hay giá trị cảm biến.
+        ack_is_newer = (
+            online and latest_ack is not None and latest_ack_ms is not None
+            and (data is None or latest_ack_ms >= data["ts_device_ms"])
+        )
+        if ack_is_newer:
+            if data is None:
+                data = {}
+            for key in ("pump", "mode"):
+                if key in latest_ack:
+                    data[key] = latest_ack[key]
         return {
-            "mqtt_connected": mqtt_client.is_connected,
-            "device_status": latest_status,
-            "data": latest_data,
+            "mqtt_connected": connected,
+            "device_online": online,
+            "device_status": latest_status if connected else None,
+            "last_ack": latest_ack if connected else None,
+            "data": data,
         }
 
 
@@ -289,6 +338,16 @@ def send_command(command: CommandRequest) -> dict:
             status_code=422,
             detail="Cần cung cấp ít nhất một trường pump hoặc mode.",
         )
+
+    if command.mode == "AUTO" and command.pump is not None:
+        raise HTTPException(status_code=422, detail="AUTO không được kèm pump.")
+    if command.mode == "MANUAL" and command.pump is None:
+        raise HTTPException(status_code=422, detail="MANUAL cần pump=0 hoặc 1.")
+    with state_lock:
+        if not mqtt_client.is_connected:
+            raise HTTPException(status_code=503, detail="Backend chưa kết nối MQTT.")
+        if latest_status is None or latest_status.get("state") != "online":
+            raise HTTPException(status_code=503, detail="ESP32 chưa online; hãy thử lại khi thiết bị thức.")
 
     try:
         result = mqtt_client.publish_command(pump=command.pump, mode=command.mode)

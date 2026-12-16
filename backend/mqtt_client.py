@@ -211,7 +211,9 @@ class MQTTClient:
 
         pump: 1 = bat bom, 0 = tat bom. Co the bo trong neu chi doi mode.
         mode: AUTO hoac MANUAL. Co the bo trong neu chi dieu khien pump.
+        AUTO khong kem pump; MANUAL phai co pump.
         ts: Unix timestamp tinh bang mili giay; tu tao neu khong truyen vao.
+        Firmware M8 yeu cau ts tu 2024-01-01 UTC va nam trong uint64.
         """
         if pump is None and mode is None:
             raise ValueError("Can cung cap it nhat mot truong pump hoac mode.")
@@ -223,10 +225,17 @@ class MQTTClient:
         if mode is not None and mode not in ("AUTO", "MANUAL"):
             raise ValueError("mode chi nhan AUTO hoac MANUAL.")
 
+        # Firmware M8: AUTO chi doi mode; MANUAL phai chi dinh pump.
+        if mode == "AUTO" and pump is not None:
+            raise ValueError("AUTO khong duoc kem pump.")
+        if mode == "MANUAL" and pump is None:
+            raise ValueError("MANUAL can pump=0 hoac 1.")
+
         if ts is None:
             ts = int(time.time() * 1000)
-        if isinstance(ts, bool) or not isinstance(ts, int) or ts < 0:
-            raise ValueError("ts phai la so nguyen khong am, don vi mili giay.")
+        if (isinstance(ts, bool) or not isinstance(ts, int)
+                or not 1704067200000 <= ts <= 2**64 - 1):
+            raise ValueError("ts phai la Unix epoch ms tu 2024-01-01 UTC va nam trong uint64.")
 
         payload = {"ts": ts}
         if pump is not None:
