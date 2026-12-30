@@ -406,7 +406,7 @@ void setup() {
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setSocketTimeout(2);
   mqtt.setCallback(onMqttCommand);
-  mqtt.setKeepAlive(15);
+  mqtt.setKeepAlive(60);
   mqtt.setBufferSize(512);
 #if ESP_IDF_VERSION_MAJOR >= 6
   const bool timerWake = (esp_sleep_get_wakeup_causes() & (1UL << ESP_SLEEP_WAKEUP_TIMER)) != 0;

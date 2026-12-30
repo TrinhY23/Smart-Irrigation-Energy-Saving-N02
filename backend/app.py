@@ -59,7 +59,6 @@ data_logger: Optional[DataLogger] = None
 latest_data: Optional[dict] = None
 latest_status: Optional[dict] = None
 latest_ack: Optional[dict] = None
-latest_ack_ms: Optional[int] = None
 history: deque[dict] = deque(maxlen=HISTORY_LIMIT)
 
 
@@ -163,7 +162,7 @@ def handle_data_message(raw_payload: bytes) -> None:
 
 
 def handle_status_message(raw_payload: bytes) -> None:
-    global latest_status, latest_ack, latest_ack_ms
+    global latest_status, latest_ack
 
     try:
         payload = json.loads(raw_payload.decode("utf-8"))
@@ -188,16 +187,10 @@ def handle_status_message(raw_payload: bytes) -> None:
         with state_lock:
             if state_value == "ack":
                 latest_ack = status_record
-                # Firmware M8 không gửi timestamp thực thi trong ACK.
-                # Dùng thời điểm nhận làm mốc gần đúng, không phải RTT.
-                latest_ack_ms = int(datetime.fromisoformat(
-                    status_record["received_at_utc"]
-                ).timestamp() * 1000)
             else:
                 latest_status = status_record
                 if state_value == "offline":
                     latest_ack = None
-                    latest_ack_ms = None
 
         logger.info("STATUS | %s", status_record)
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as error:
@@ -205,12 +198,11 @@ def handle_status_message(raw_payload: bytes) -> None:
 
 
 def handle_connection_change(connected: bool, error: Optional[str]) -> None:
-    global latest_status, latest_ack, latest_ack_ms
+    global latest_status, latest_ack
     if not connected:
         with state_lock:
             latest_status = None
             latest_ack = None
-            latest_ack_ms = None
 
 
 mqtt_client = MQTTClient(
@@ -222,13 +214,12 @@ mqtt_client = MQTTClient(
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
-    global data_logger, latest_data, latest_status, latest_ack, latest_ack_ms
+    global data_logger, latest_data, latest_status, latest_ack
     data_logger = DataLogger(CSV_FILE)
     with state_lock:
         latest_data = None
         latest_status = None
         latest_ack = None
-        latest_ack_ms = None
         history.clear()
     try:
         mqtt_client.start()
@@ -287,9 +278,15 @@ def get_latest() -> dict:
         data = dict(latest_data) if latest_data is not None else None
         # Giữ schema data tương thích với Dashboard cũ. ACK chỉ thay
         # pump/mode, không thay timestamp hay giá trị cảm biến.
+        # So sánh theo cùng một đồng hồ (thời điểm backend nhận), vì đồng hồ
+        # ESP32 (ts_device_ms) có thể lệch so với máy chạy backend.
         ack_is_newer = (
-            online and latest_ack is not None and latest_ack_ms is not None
-            and (data is None or latest_ack_ms >= data["ts_device_ms"])
+            online and latest_ack is not None
+            and (
+                data is None
+                or datetime.fromisoformat(latest_ack["received_at_utc"])
+                >= datetime.fromisoformat(data["received_at_utc"])
+            )
         )
         if ack_is_newer:
             if data is None:
