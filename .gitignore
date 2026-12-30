@@ -19,3 +19,6 @@ backend/data/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# PlatformIO
+.pio/
