@@ -139,8 +139,8 @@ python3 tools/sv3_analysis.py
 |---|---|
 | SV1 – Lê Chí Bảo | Firmware |
 | SV2 – Trịnh Long Nhật | Backend, dashboard |
-| SV3 – TrinhY23 (trưởng nhóm) | Năng lượng, đo đạc, video, tích hợp, tài liệu |
-| SV4 – Tuấn Minh | Hợp đồng giao tiếp, sơ đồ mạch |
+| SV3 – Huỳnh Trịnh Ý (trưởng nhóm) | Năng lượng, đo đạc, video, tích hợp, tài liệu |
+| SV4 – Nguyễn Tuấn Minh | Hợp đồng giao tiếp, sơ đồ mạch |
 
 ## Tài liệu
 
